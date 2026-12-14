@@ -15,6 +15,12 @@
 - [x] Attack chain anchored at 01:40 local; encoded PowerShell payload is the full URL (203.0.113.66/a.ps1)
 - [x] Overview and Rules fields for Rex's frontend: events_stored, high_open, log_sources, open_alerts_by_severity, timeline all/failed_or_errors, top IPs from alerts, MITRE names, rule logic_summary, mitre_id, last_event_at
 - [x] Real DB reseeded (539 events, 16 alerts with the current rules)
+- [x] Windows Event Log integration: backend/winlog.py reads Security, System and PowerShell/Operational with wevtutil (opt-in SIEM_WINLOG=1), per-channel checkpoints, access-denied reported per channel. Live: System and PowerShell ingest, Security shows "access denied" without Administrator
+- [x] Threat intelligence: backend/threat_intel.py + threat_intel/indicators.csv (IP or CIDR) raise TI-001 alerts, local only, re-runs idempotent. GET /api/threat-intel
+- [x] Real-time monitoring: tailer and winlog report last_poll_at in /api/status; backend/demo_live.py writes 8 live log lines and measures the delay (test run: median 0.84 s, LH-001 alert 0.67 s after last line)
+- [x] backend/tests/test_winlog_ti.py: 11 tests (winlog parsing, checkpoints, TI matching, idempotence, status); full suite 43 tests pass
+- [x] Rex's requests: GET /api/live (cursor feed, 30/5 at start, max 100 per call, detect_latency_s), GET /api/threat-intel/lookup?ip=, events.ingested_at and alerts.created_at (set by triggers, so the rule engine's inserts get them); 1102 fields read from UserData; 4688 uses NewProcessName; "-" fields treated as empty
+- [x] backend/tests/test_live.py: 11 tests; full suite 54 tests pass. Test databases are temporary; the real backend/siem.db is not touched by the suite
 
 ## Rex (rules, detection, frontend): done and tested
 - [x] rules/detection_rules.yaml parses (Rex fixed line 260); each rule has a plain-English `logic:` line for the Rules tab

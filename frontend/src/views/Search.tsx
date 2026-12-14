@@ -3,8 +3,9 @@ import type { FormEvent } from 'react'
 import { ChevronLeft, ChevronRight, Search as SearchIcon } from 'lucide-react'
 import { api } from '../api'
 import type { SiemEvent } from '../api'
-import { Card, Empty, Mono, SevBadge, Th } from '../components/ui'
+import { Card, Empty, IpCell, Mono, SevBadge, Th } from '../components/ui'
 import { SOURCE_COLOR, SOURCE_LABEL, fmtTime } from '../lib'
+import type { TiMatch } from '../lib'
 
 const PAGE = 50
 const RANGES = [
@@ -19,7 +20,7 @@ const EXAMPLES = ['ip:203.0.113.66', 'user:j.smith', 'source:windows', 'type:aut
 
 const isoNoMs = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, 'Z')
 
-export default function SearchView() {
+export default function SearchView({ ti }: { ti: TiMatch }) {
   const [input, setInput] = useState('')
   const [query, setQuery] = useState('')
   const [range, setRange] = useState('24h')
@@ -196,7 +197,7 @@ export default function SearchView() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-2"><Mono className="text-[12px] text-slate-200">{e.event_type}</Mono></td>
                       <td className="px-4 py-2"><SevBadge severity={e.severity} /></td>
-                      <td className="whitespace-nowrap px-4 py-2"><Mono className="text-[12px] text-slate-300">{e.source_ip ?? '-'}</Mono></td>
+                      <td className="whitespace-nowrap px-4 py-2"><IpCell ip={e.source_ip} ti={ti} className="text-[12px] text-slate-300" /></td>
                       <td className="px-4 py-2 text-slate-300">{e.username ?? '-'}</td>
                       <td className="px-4 py-2 text-slate-300">{e.hostname ?? '-'}</td>
                       <td className="max-w-[420px] truncate px-4 py-2 text-slate-400" title={e.message ?? ''}>{e.message}</td>

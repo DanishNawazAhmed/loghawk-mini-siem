@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Lightbulb, X } from 'lucide-react'
+import { Crosshair, ExternalLink, Lightbulb, X } from 'lucide-react'
 import { api } from '../api'
 import type { AlertDetail, AlertStatus, Rule } from '../api'
-import { READ_ONLY_HINT, SOURCE_LABEL, cap, fmtTime, techniquesFor } from '../lib'
-import { MitreLink, Mono, SevBadge, StatusPill, Th } from './ui'
+import { READ_ONLY_HINT, SOURCE_LABEL, cap, fmtTime, isExternalIp, noTi, pivotLinks, techniquesFor } from '../lib'
+import type { TiMatch } from '../lib'
+import { IpCell, MitreLink, Mono, SevBadge, StatusPill, Th } from './ui'
 
 const STATUSES: AlertStatus[] = ['open', 'investigating', 'closed']
 
@@ -13,6 +14,7 @@ export default function AlertDrawer({
   version,
   rulesById,
   readOnly = false,
+  ti = noTi,
   onClose,
   onChanged,
 }: {
@@ -20,6 +22,7 @@ export default function AlertDrawer({
   version: number
   rulesById: Map<string, Rule>
   readOnly?: boolean
+  ti?: TiMatch
   onClose: () => void
   onChanged: () => Promise<void>
 }) {
@@ -65,6 +68,7 @@ export default function AlertDrawer({
 
   const rule = alert ? rulesById.get(alert.rule_id) : undefined
   const techniques = alert ? techniquesFor(alert, rulesById) : []
+  const tiHit = alert ? ti(alert.source_ip) : null
 
   return (
     <div className="fixed inset-0 z-40 flex justify-end">
@@ -110,13 +114,46 @@ export default function AlertDrawer({
                   </div>
                 </Meta>
                 <Meta label="Status"><StatusPill status={alert.status} /></Meta>
-                <Meta label="Source IP"><Mono className="text-slate-200">{alert.source_ip ?? '-'}</Mono></Meta>
+                <Meta label="Source IP"><IpCell ip={alert.source_ip} ti={ti} className="text-slate-200" /></Meta>
                 <Meta label="User"><span className="text-slate-200">{alert.username ?? '-'}</span></Meta>
                 <Meta label="Host"><span className="text-slate-200">{alert.hostname ?? '-'}</span></Meta>
                 <Meta label="Event count"><Mono className="text-slate-200">{alert.event_count}</Mono></Meta>
                 <Meta label="First seen"><Mono className="text-slate-200">{fmtTime(alert.first_seen)}</Mono></Meta>
                 <Meta label="Last seen"><Mono className="text-slate-200">{fmtTime(alert.last_seen)}</Mono></Meta>
               </dl>
+
+              {alert.source_ip && (tiHit || isExternalIp(alert.source_ip)) && (
+                <div className={`rounded-lg border p-4 ${tiHit ? 'border-fuchsia-500/40 bg-fuchsia-500/[0.07]' : 'border-line bg-bg/40'}`}>
+                  <div className={`mb-1.5 flex items-center gap-2 label ${tiHit ? '!text-fuchsia-300' : ''}`}>
+                    <Crosshair size={14} /> Threat intel
+                  </div>
+                  <p className="text-[13.5px] text-slate-300">
+                    {tiHit ? (
+                      <>
+                        <Mono className="text-slate-100">{alert.source_ip}</Mono> is on the local indicator list as{' '}
+                        <span className="font-semibold text-fuchsia-200">{tiHit.label}</span> ({tiHit.indicator}, {tiHit.severity}).
+                      </>
+                    ) : (
+                      <>
+                        <Mono className="text-slate-100">{alert.source_ip}</Mono> is not on the local indicator list. Check its reputation:
+                      </>
+                    )}
+                  </p>
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {pivotLinks(alert.source_ip).map((l) => (
+                      <a
+                        key={l.label}
+                        href={l.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 rounded-md border border-line bg-bg px-2.5 py-1 text-xs text-slate-300 hover:border-slate-500 hover:text-white"
+                      >
+                        {l.label} <ExternalLink size={11} />
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               <div>
                 <div className="label mb-2">Set status{readOnly && ' (locked in the read-only demo)'}</div>
@@ -167,7 +204,7 @@ export default function AlertDrawer({
                               {e.event_code && <span className="ml-1 text-[11px] text-slate-500">({e.event_code})</span>}
                             </td>
                             <td className="px-3 py-2 align-top text-slate-300">{e.username ?? '-'}</td>
-                            <td className="whitespace-nowrap px-3 py-2 align-top"><Mono className="text-[12px] text-slate-300">{e.source_ip ?? '-'}</Mono></td>
+                            <td className="whitespace-nowrap px-3 py-2 align-top"><IpCell ip={e.source_ip} ti={ti} className="text-[12px] text-slate-300" /></td>
                             <td className="max-w-[260px] truncate px-3 py-2 align-top text-slate-400" title={e.message ?? ''}>{e.message ?? '-'}</td>
                           </tr>
                           {expanded === e.id && (

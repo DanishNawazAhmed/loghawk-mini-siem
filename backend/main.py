@@ -23,6 +23,8 @@ from pydantic import BaseModel, Field
 import db
 import simulator
 import tailer
+import threat_intel
+import winlog
 from ingest import ingest_lines, run_detection_safely
 from normalize import PARSERS
 
@@ -47,6 +49,9 @@ SEARCH_FIELDS = {
 log = logging.getLogger("siem.api")
 streamer = simulator.LiveStreamer(interval=2.0)
 tail = tailer.Tailer(interval=2.0)
+# Live Windows event logs (wevtutil). Opt-in: SIEM_WINLOG=1. Needs Administrator for Security.
+winlog_reader = winlog.WinLogReader(interval=5.0)
+WINLOG_ENABLED = os.environ.get("SIEM_WINLOG", "0") == "1"
 # SIEM_READONLY=1 (public demo, e.g. on Vercel): only GET requests reach the API.
 READ_ONLY = os.environ.get("SIEM_READONLY", "0") == "1"
 
@@ -64,7 +69,10 @@ async def lifespan(app: FastAPI):
     if os.environ.get("SIEM_TAIL", "1") != "0":
         tailer.ensure_inbox()
         tail.start()
+    if WINLOG_ENABLED:
+        winlog_reader.start()
     yield
+    winlog_reader.stop()
     tail.stop()
     streamer.stop()
 
@@ -541,7 +549,9 @@ def simulator_status():
 def status():
     return {
         "tailer": {"running": tail.running(), "lines_ingested": tail.lines_ingested,
-                   "inbox": str(tailer.INBOX)},
+                   "inbox": str(tailer.INBOX), "last_poll_at": tail.last_poll_at},
+        "winlog": winlog_reader.status() if WINLOG_ENABLED else {
+            "enabled": False, "supported": winlog.supported(), "running": False},
         "ok": True,
         "read_only": READ_ONLY,
         "events": db.count_events(),
@@ -551,6 +561,102 @@ def status():
         "live_events_sent": streamer.sent,
         "seeded_at": db.get_meta("seeded_at"),
         "ingest_formats": sorted(PARSERS),
+    }
+
+
+@app.get("/api/threat-intel")
+def threat_intel_status():
+    return threat_intel.status()
+
+
+@app.get("/api/threat-intel/lookup")
+def threat_intel_lookup(ip: str = Query(..., max_length=64)):
+    try:
+        return threat_intel.lookup(ip)
+    except ValueError:
+        raise HTTPException(400, "ip must be an IPv4 or IPv6 address")
+
+
+LIVE_LIMIT = 100          # most new events or alerts returned per call
+LIVE_START_EVENTS = 30    # first call (no cursor): latest events
+LIVE_START_ALERTS = 5     # first call (no cursor): latest alerts
+
+
+def _utc_ms_now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+def _parse_ms(text):
+    return datetime.fromisoformat(text.replace("Z", "+00:00")) if text else None
+
+
+@app.get("/api/live")
+def live(after_id: Optional[int] = Query(None, ge=0),
+         after_alert_id: Optional[int] = Query(None, ge=0)):
+    """Poll for what is new. Pass the last_id and last_alert_id from the previous reply.
+
+    Each new alert has detect_latency_s: seconds from the newest evidence event being stored
+    to the alert being raised. Null when the timing is not known (rows stored before timing existed).
+    """
+    if after_id is None:
+        events = list(reversed(_query(
+            "SELECT * FROM events ORDER BY id DESC LIMIT ?", (LIVE_START_EVENTS,))))
+    else:
+        events = _query("SELECT * FROM events WHERE id > ? ORDER BY id ASC LIMIT ?",
+                        (after_id, LIVE_LIMIT))
+    if after_alert_id is None:
+        alert_rows = list(reversed(_query(
+            "SELECT * FROM alerts ORDER BY id DESC LIMIT ?", (LIVE_START_ALERTS,))))
+    else:
+        alert_rows = _query("SELECT * FROM alerts WHERE id > ? ORDER BY id ASC LIMIT ?",
+                            (after_alert_id, LIVE_LIMIT))
+
+    # Continue from the last row returned, so a burst larger than LIVE_LIMIT is never skipped.
+    if events:
+        last_id = events[-1]["id"]
+    elif after_id is not None:
+        last_id = after_id
+    else:
+        last_id = _scalar("SELECT COALESCE(MAX(id), 0) FROM events")
+    if alert_rows:
+        last_alert_id = alert_rows[-1]["id"]
+    elif after_alert_id is not None:
+        last_alert_id = after_alert_id
+    else:
+        last_alert_id = _scalar("SELECT COALESCE(MAX(id), 0) FROM alerts")
+
+    alerts = []
+    for row in alert_rows:
+        out = _alert_out(row)
+        out["detect_latency_s"] = None
+        ids = out["event_ids"]
+        raised_text = row.get("created_at")
+        if ids and raised_text:
+            # Newest evidence event stored at or before the alert was raised. An upsert keeps
+            # created_at but can add later evidence, so a later event must not count.
+            marks = ",".join("?" for _ in ids)
+            newest = _query(
+                f"SELECT ingested_at FROM events WHERE id IN ({marks}) "
+                "AND ingested_at IS NOT NULL AND ingested_at <= ? "
+                "ORDER BY ingested_at DESC LIMIT 1",
+                (*ids, raised_text))
+            if newest:
+                ingested = _parse_ms(newest[0]["ingested_at"])
+                raised = _parse_ms(raised_text)
+                latency = round((raised - ingested).total_seconds(), 3)
+                if latency >= 0:
+                    out["detect_latency_s"] = latency
+        alerts.append(out)
+
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=60)).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+    return {
+        "events": [_event_out(r) for r in events],
+        "alerts": alerts,
+        "last_id": last_id,
+        "last_alert_id": last_alert_id,
+        "server_time": _utc_ms_now(),
+        "events_last_minute": _scalar(
+            "SELECT COUNT(*) FROM events WHERE ingested_at >= ?", (cutoff,)),
     }
 
 

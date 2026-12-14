@@ -1,4 +1,60 @@
-import type { Alert, MitreRef, Rule, Severity } from './api'
+import type { Alert, Indicator, MitreRef, Rule, Severity, ThreatIntel } from './api'
+
+/** Looks up an IP in the threat-intel feed: exact IPs and IPv4 CIDR ranges. */
+export type TiMatch = (ip: string | null | undefined) => Indicator | null
+
+function ipv4ToInt(ip: string): number | null {
+  const p = ip.split('.')
+  if (p.length !== 4) return null
+  let n = 0
+  for (const part of p) {
+    const v = Number(part)
+    if (!/^\d{1,3}$/.test(part) || v > 255) return null
+    n = n * 256 + v
+  }
+  return n
+}
+
+export function buildTiMatch(ti: ThreatIntel | null): TiMatch {
+  const exact = new Map<string, Indicator>()
+  const ranges: { base: number; mask: number; ind: Indicator }[] = []
+  for (const ind of ti?.indicators ?? []) {
+    const [addr, bits] = ind.indicator.split('/')
+    const base = ipv4ToInt(addr)
+    if (bits !== undefined && base !== null) {
+      const b = Number(bits)
+      const mask = b === 0 ? 0 : (0xffffffff << (32 - b)) >>> 0
+      ranges.push({ base: (base & mask) >>> 0, mask, ind })
+    } else {
+      exact.set(addr.toLowerCase(), ind)
+    }
+  }
+  // IPs the backend already matched (covers IPv6 ranges the client does not parse).
+  const matched = new Set((ti?.matched_alerts ?? []).map((a) => a.source_ip))
+  return (ip) => {
+    if (!ip) return null
+    const hit = exact.get(ip.toLowerCase())
+    if (hit) return hit
+    const n = ipv4ToInt(ip)
+    if (n !== null) {
+      for (const r of ranges) if (((n & r.mask) >>> 0) === r.base) return r.ind
+    }
+    if (matched.has(ip)) return { indicator: ip, label: 'Listed threat indicator', severity: 'high' }
+    return null
+  }
+}
+
+export const noTi: TiMatch = () => null
+
+/** Public reputation pages an analyst would open next (links only, nothing is sent automatically). */
+export function pivotLinks(ip: string): { label: string; url: string }[] {
+  const e = encodeURIComponent(ip)
+  return [
+    { label: 'AbuseIPDB', url: `https://www.abuseipdb.com/check/${e}` },
+    { label: 'VirusTotal', url: `https://www.virustotal.com/gui/ip-address/${e}` },
+    { label: 'Shodan', url: `https://www.shodan.io/host/${e}` },
+  ]
+}
 
 export const SEVERITIES: Severity[] = ['critical', 'high', 'medium', 'low']
 

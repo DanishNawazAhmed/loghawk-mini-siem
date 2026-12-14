@@ -54,3 +54,10 @@ body {
 
 .recharts-cartesian-grid line { stroke: #1f2937; }
 .recharts-tooltip-cursor { fill: rgba(59, 130, 246, 0.08); }
+
+@keyframes row-flash {
+  from { background: rgba(59, 130, 246, 0.22); }
+  to { background: transparent; }
+}
+
+.row-new { animation: row-flash 1.6s ease-out; }

@@ -12,6 +12,7 @@ fingerprint, so re-reading is harmless.
 """
 import logging
 import threading
+from datetime import datetime, timezone
 from pathlib import Path
 
 import db
@@ -34,6 +35,7 @@ class Tailer:
         self.root = Path(root)
         self.interval = interval
         self.lines_ingested = 0
+        self.last_poll_at = None
         self._stop = threading.Event()
         self._thread = None
         self._poll_lock = threading.Lock()
@@ -73,6 +75,7 @@ class Tailer:
             if accepted_total:
                 run_detection_safely()
         self.lines_ingested += accepted_total
+        self.last_poll_at = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         return accepted_total
 
     def _read_file(self, source, path):

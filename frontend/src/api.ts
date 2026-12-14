@@ -96,6 +96,15 @@ export interface Overview {
   streaming?: boolean
 }
 
+export interface WinlogStatus {
+  enabled: boolean
+  supported: boolean
+  running: boolean
+  lines_ingested?: number
+  last_poll_at?: string | null
+  channels?: Record<string, { last_record_id: string | null; error: string | null }>
+}
+
 export interface Status {
   ok: boolean
   events?: number
@@ -103,6 +112,48 @@ export interface Status {
   streaming?: boolean
   live_events_sent?: number
   read_only?: boolean
+  rules_loaded?: number
+  seeded_at?: string | null
+  tailer?: { running: boolean; lines_ingested: number; inbox: string; last_poll_at: string | null }
+  winlog?: WinlogStatus
+}
+
+export interface Indicator {
+  indicator: string
+  label: string
+  severity: Severity
+}
+
+export interface ThreatIntel {
+  feed: string
+  feed_present: boolean
+  indicators: Indicator[]
+  matched_alerts: { id: number; source_ip: string; severity: Severity; event_count: number; last_seen: string }[]
+}
+
+export interface TiLookup {
+  ip: string
+  matched: boolean
+  matches: Indicator[]
+  alert: { id: number; severity: Severity; status: AlertStatus } | null
+}
+
+export interface LiveAlert extends Alert {
+  detect_latency_s: number | null
+  created_at?: string | null
+}
+
+export interface LiveEvent extends SiemEvent {
+  ingested_at?: string | null
+}
+
+export interface Live {
+  events: LiveEvent[]
+  alerts: LiveAlert[]
+  last_id: number
+  last_alert_id: number
+  server_time: string
+  events_last_minute: number
 }
 
 export interface Page<T> {
@@ -157,6 +208,10 @@ export const api = {
   },
   setRuleEnabled: (id: string, enabled: boolean) =>
     req<Rule>(`/api/rules/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
+  live: (afterId?: number | null, afterAlertId?: number | null) =>
+    req<Live>(`/api/live?${qs({ after_id: afterId, after_alert_id: afterAlertId })}`),
+  threatIntel: () => req<ThreatIntel>('/api/threat-intel'),
+  tiLookup: (ip: string) => req<TiLookup>(`/api/threat-intel/lookup?${qs({ ip })}`),
   stream: (enabled: boolean) =>
     req<{ streaming: boolean }>('/api/simulator/stream', { method: 'POST', body: JSON.stringify({ enabled }) }),
 }

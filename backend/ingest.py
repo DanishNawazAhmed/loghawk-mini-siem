@@ -3,13 +3,13 @@ import importlib
 import logging
 
 import db
+import threat_intel
 from normalize import PARSERS, ParseError
 
 log = logging.getLogger("siem.ingest")
 
 
-def run_detection_safely():
-    """Call Rex's detection engine when it exists. Returns a short status string."""
+def _run_engine():
     try:
         engine = importlib.import_module("detection.engine")
     except ModuleNotFoundError:
@@ -20,6 +20,16 @@ def run_detection_safely():
     except Exception as exc:  # detection must never stop ingestion
         log.exception("detection failed")
         return f"failed: {exc}"
+
+
+def run_detection_safely():
+    """Run the rule engine, then threat-intel matching. Returns a short status string."""
+    status = _run_engine()
+    try:
+        threat_intel.match_indicators()
+    except Exception:  # a bad feed must never stop ingestion
+        log.exception("threat intel matching failed")
+    return status
 
 
 def ingest_lines(source_type, lines, default_host=None, run_detect=True):

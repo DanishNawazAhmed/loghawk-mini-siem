@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react'
 import type { Shared } from '../App'
 import { api } from '../api'
 import type { Alert } from '../api'
-import { Card, Empty, MitreLink, Mono, SevBadge, StatusPill, Th } from '../components/ui'
+import { Card, Empty, IpCell, MitreLink, Mono, SevBadge, StatusPill, Th } from '../components/ui'
 import { SEVERITIES, cap, fmtShort, techniquesFor, userHost } from '../lib'
 
 const STATUS_OPTS = ['open', 'investigating', 'closed', 'all'] as const
 const SEV_OPTS = ['all', ...SEVERITIES] as const
 
-export default function AlertsView({ rulesById, version, openAlert }: Shared) {
+export default function AlertsView({ rulesById, version, openAlert, ti }: Shared) {
   const [status, setStatus] = useState<(typeof STATUS_OPTS)[number]>('open')
   const [severity, setSeverity] = useState<(typeof SEV_OPTS)[number]>('all')
   const [items, setItems] = useState<Alert[]>([])
@@ -82,7 +82,7 @@ export default function AlertsView({ rulesById, version, openAlert }: Shared) {
                       {techniquesFor(a, rulesById).map((t) => <MitreLink key={t.id} id={t.id} />)}
                     </div>
                   </td>
-                  <td className="px-4 py-3 align-top"><Mono className="text-slate-300">{a.source_ip ?? '-'}</Mono></td>
+                  <td className="px-4 py-3 align-top"><IpCell ip={a.source_ip} ti={ti} /></td>
                   <td className="px-4 py-3 align-top text-slate-300">{userHost(a.username, a.hostname)}</td>
                   <td className="px-4 py-3 align-top"><StatusPill status={a.status} /></td>
                   <td className="px-4 py-3 align-top"><Mono className="text-slate-400">{fmtShort(a.last_seen)}</Mono></td>

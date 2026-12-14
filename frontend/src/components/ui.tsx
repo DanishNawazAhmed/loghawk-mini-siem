@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
-import { ExternalLink } from 'lucide-react'
+import { Crosshair, ExternalLink } from 'lucide-react'
+import type { Indicator } from '../api'
 import { SEV_COLOR, cap, mitreUrl } from '../lib'
+import type { TiMatch } from '../lib'
 
 export function Card({
   title,
@@ -62,6 +64,30 @@ export function ExternalPill() {
   return (
     <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-2 py-px text-[10px] font-semibold uppercase tracking-wide text-rose-300">
       external
+    </span>
+  )
+}
+
+export function TiPill({ ind }: { ind: Indicator | null }) {
+  if (!ind) return null
+  return (
+    <span
+      title={`Threat intel: ${ind.label} (${ind.indicator}, ${ind.severity})`}
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-fuchsia-500/50 bg-fuchsia-500/15 px-2 py-px text-[10px] font-bold uppercase tracking-wide text-fuchsia-300"
+    >
+      <Crosshair size={10} />
+      TI
+    </span>
+  )
+}
+
+/** IP address with optional threat-intel pill. */
+export function IpCell({ ip, ti, className = 'text-slate-300' }: { ip: string | null | undefined; ti: TiMatch; className?: string }) {
+  if (!ip) return <Mono className={className}>-</Mono>
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Mono className={className}>{ip}</Mono>
+      <TiPill ind={ti(ip)} />
     </span>
   )
 }

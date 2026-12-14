@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { Shared } from '../App'
 import type { MitreRef } from '../api'
-import { Card, Empty, ExternalPill, MitreLink, Mono, SevBadge, Th } from '../components/ui'
+import { Card, Empty, ExternalPill, IpCell, MitreLink, Mono, SevBadge, Th, TiPill } from '../components/ui'
 import {
   SEVERITIES,
   SEV_COLOR,
@@ -28,6 +28,7 @@ export default function OverviewView({
   rulesById,
   status,
   openAlert,
+  ti,
   goAlerts,
 }: Shared & { goAlerts: () => void }) {
   const open = useMemo(() => alerts.filter(isOpen), [alerts])
@@ -190,7 +191,7 @@ export default function OverviewView({
                     <tr key={a.id} onClick={() => openAlert(a.id)} className="cursor-pointer border-b border-line/60 last:border-0 hover:bg-white/[0.03]">
                       <td className="px-4 py-2.5"><SevBadge severity={a.severity} /></td>
                       <td className="px-4 py-2.5 text-slate-100">{a.rule_title}</td>
-                      <td className="px-4 py-2.5"><Mono className="text-slate-300">{a.source_ip ?? '-'}</Mono></td>
+                      <td className="px-4 py-2.5"><IpCell ip={a.source_ip} ti={ti} /></td>
                       <td className="px-4 py-2.5 text-slate-300">{userHost(a.username, a.hostname)}</td>
                       <td className="px-4 py-2.5"><Mono className="text-slate-400">{fmtShort(a.last_seen)}</Mono></td>
                     </tr>
@@ -221,6 +222,7 @@ export default function OverviewView({
                       <div className="flex items-center gap-2">
                         <Mono className="text-slate-200">{r.ip}</Mono>
                         {r.external && <ExternalPill />}
+                        <TiPill ind={ti(r.ip)} />
                       </div>
                     </td>
                     <td className="px-4 py-2.5 text-right"><Mono>{r.alerts}</Mono></td>

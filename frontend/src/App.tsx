@@ -1,15 +1,19 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Bell, LayoutDashboard, ListChecks, Lock, Play, Search as SearchIcon, ShieldAlert, Square } from 'lucide-react'
+import { Activity, Bell, Crosshair, LayoutDashboard, ListChecks, Lock, Play, Search as SearchIcon, ShieldAlert, Square } from 'lucide-react'
 import { api } from './api'
-import type { Alert, Overview, Rule, Status } from './api'
-import { READ_ONLY_HINT, fmtShort, isOpen } from './lib'
+import type { Alert, Overview, Rule, Status, ThreatIntel } from './api'
+import { READ_ONLY_HINT, buildTiMatch, fmtShort, isOpen } from './lib'
+import type { TiMatch } from './lib'
 import OverviewView from './views/Overview'
 import AlertsView from './views/Alerts'
 import SearchView from './views/Search'
 import RulesView from './views/Rules'
+import LiveView from './views/Live'
+import ThreatIntelView from './views/ThreatIntel'
 import AlertDrawer from './components/AlertDrawer'
 
-type Tab = 'overview' | 'alerts' | 'search' | 'rules'
+type Tab = 'overview' | 'live' | 'alerts' | 'search' | 'intel' | 'rules'
+const TABS: Tab[] = ['overview', 'live', 'alerts', 'search', 'intel', 'rules']
 const POLL_MS = 5000
 
 export interface Shared {
@@ -20,6 +24,8 @@ export interface Shared {
   status: Status | null
   version: number
   readOnly: boolean
+  threatIntel: ThreatIntel | null
+  ti: TiMatch
   refresh: () => Promise<void>
   openAlert: (id: number) => void
 }
@@ -27,28 +33,31 @@ export interface Shared {
 export default function App() {
   const [tab, setTab] = useState<Tab>(() => {
     const h = window.location.hash.replace('#', '')
-    return (['overview', 'alerts', 'search', 'rules'].includes(h) ? h : 'overview') as Tab
+    return (TABS.includes(h as Tab) ? h : 'overview') as Tab
   })
   const [overview, setOverview] = useState<Overview | null>(null)
   const [alerts, setAlerts] = useState<Alert[]>([])
   const [rules, setRules] = useState<Rule[]>([])
   const [status, setStatus] = useState<Status | null>(null)
+  const [threatIntel, setThreatIntel] = useState<ThreatIntel | null>(null)
   const [online, setOnline] = useState(true)
   const [version, setVersion] = useState(0)
   const [drawerId, setDrawerId] = useState<number | null>(null)
   const [streamBusy, setStreamBusy] = useState(false)
 
   const refresh = useCallback(async () => {
-    const [ov, al, ru, st] = await Promise.allSettled([
+    const [ov, al, ru, st, ti] = await Promise.allSettled([
       api.overview(),
       api.alerts({ limit: 500 }),
       api.rules(),
       api.status(),
+      api.threatIntel(),
     ])
     if (ov.status === 'fulfilled') setOverview(ov.value)
     if (al.status === 'fulfilled') setAlerts(al.value.items)
     if (ru.status === 'fulfilled') setRules(ru.value)
     if (st.status === 'fulfilled') setStatus(st.value)
+    if (ti.status === 'fulfilled') setThreatIntel(ti.value)
     setOnline(ov.status === 'fulfilled' || st.status === 'fulfilled')
     setVersion((v) => v + 1)
   }, [])
@@ -66,12 +75,13 @@ export default function App() {
   useEffect(() => {
     const onHash = () => {
       const h = window.location.hash.replace('#', '')
-      if (['overview', 'alerts', 'search', 'rules'].includes(h)) setTab(h as Tab)
+      if (TABS.includes(h as Tab)) setTab(h as Tab)
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
+  const tiMatch = useMemo(() => buildTiMatch(threatIntel), [threatIntel])
   const rulesById = useMemo(() => new Map(rules.map((r) => [r.id, r])), [rules])
   const openCount = alerts.filter(isOpen).length
   const newest = overview?.last_event_at ?? overview?.newest_event?.timestamp ?? null
@@ -96,21 +106,25 @@ export default function App() {
     status,
     version,
     readOnly,
+    threatIntel,
+    ti: tiMatch,
     refresh,
     openAlert: setDrawerId,
   }
 
   const tabs: { id: Tab; label: string; icon: typeof Bell }[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+    { id: 'live', label: 'Live', icon: Activity },
     { id: 'alerts', label: 'Alerts', icon: Bell },
     { id: 'search', label: 'Search', icon: SearchIcon },
+    { id: 'intel', label: 'Threat Intel', icon: Crosshair },
     { id: 'rules', label: 'Rules', icon: ListChecks },
   ]
 
   return (
     <div className="min-h-screen bg-bg">
       <nav className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 px-4 pt-2 md:h-14 md:flex-nowrap md:px-5 md:pt-0">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 px-4 pt-2 lg:h-14 lg:flex-nowrap lg:px-5 lg:pt-0">
           <div className="flex items-center gap-2.5">
             <ShieldAlert className="text-accent" size={22} />
             <span className="text-[17px] font-bold tracking-tight text-white">LogHawk</span>
@@ -119,7 +133,7 @@ export default function App() {
             </span>
           </div>
 
-          <div className="order-last -mx-1 flex h-11 w-full items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-1 md:order-none md:mx-0 md:h-full md:w-auto md:overflow-visible">
+          <div className="order-last -mx-1 flex h-11 w-full items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-1 lg:order-none lg:mx-0 lg:h-full lg:w-auto lg:overflow-visible">
             {tabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
@@ -140,7 +154,7 @@ export default function App() {
             ))}
           </div>
 
-          <div className="ml-auto flex items-center gap-3 md:gap-4">
+          <div className="ml-auto flex items-center gap-3 lg:gap-4">
             {readOnly ? (
               <span
                 title={READ_ONLY_HINT}
@@ -192,7 +206,9 @@ export default function App() {
       <main className="mx-auto max-w-[1500px] px-3 py-4 sm:px-5 sm:py-5">
         {tab === 'overview' && <OverviewView {...shared} goAlerts={() => setTab('alerts')} />}
         {tab === 'alerts' && <AlertsView {...shared} />}
-        {tab === 'search' && <SearchView />}
+        {tab === 'live' && <LiveView {...shared} />}
+        {tab === 'search' && <SearchView ti={tiMatch} />}
+        {tab === 'intel' && <ThreatIntelView {...shared} />}
         {tab === 'rules' && <RulesView {...shared} />}
       </main>
 
@@ -202,6 +218,7 @@ export default function App() {
           version={version}
           rulesById={rulesById}
           readOnly={readOnly}
+          ti={tiMatch}
           onClose={() => setDrawerId(null)}
           onChanged={refresh}
         />

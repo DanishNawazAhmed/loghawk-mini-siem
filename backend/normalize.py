@@ -195,9 +195,20 @@ def _windows_xml_to_dict(text):
             for node in section:
                 if node.get("Name"):
                     rec[node.get("Name")] = (node.text or "").strip()
+        elif name == "UserData":
+            # Some events (e.g. 1102 log cleared) keep their fields one level down:
+            # <UserData><LogFileCleared><SubjectUserName>...</SubjectUserName></LogFileCleared></UserData>
+            for container in section:
+                for leaf in container:
+                    rec.setdefault(_local(leaf.tag), (leaf.text or "").strip())
     if "EventID" not in rec:
         raise ParseError("Event XML has no EventID")
     return rec
+
+
+def _clean(value):
+    """Windows writes "-" or an empty string when a field has no value."""
+    return None if value in (None, "", "-") else value
 
 
 def _short_name(value):
@@ -238,10 +249,11 @@ def parse_windows(line, default_host="WS-FIN-07"):
     code = str(rec.get("EventID", rec.get("event_code", "")))
     ts = _win_time(rec.get("TimeCreated"))
     etype, sev, label = WIN_CODES.get(code, ("other", "info", f"Windows event {code}"))
-    process = rec.get("ProcessName") or rec.get("Process")
+    # 4688 names the process in NewProcessName; "-" means "no value" in Windows logs.
+    process = _clean(rec.get("NewProcessName") or rec.get("ProcessName") or rec.get("Process"))
     cmd = rec.get("CommandLine")
-    actor = _short_name(rec.get("SubjectUserName"))
-    user = _short_name(rec.get("TargetUserName"))
+    actor = _short_name(_clean(rec.get("SubjectUserName")))
+    user = _short_name(_clean(rec.get("TargetUserName")))
     extra = {}
 
     if code in ("4728", "4732", "4756"):

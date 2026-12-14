@@ -7,7 +7,7 @@
   "functions": {
     "api/index.py": {
       "maxDuration": 30,
-      "includeFiles": "{backend/**,rules/**}",
+      "includeFiles": "{backend/**,rules/**,threat_intel/**}",
       "excludeFiles": "{backend/tests/**,backend/siem.db*,**/__pycache__/**,frontend/**,sample_logs/**}"
     }
   },

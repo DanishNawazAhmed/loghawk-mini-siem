@@ -1,0 +1,9 @@
+# LogHawk local threat indicator feed (DEMO data).
+# Columns: indicator (IP or CIDR), label, severity (low, medium, high, critical).
+# The two entries below are the attacker and password-spray addresses from the demo attack.
+# Documentation ranges stand in for malicious hosts. Replace or extend with your own list.
+# Ranges work too, e.g. 192.0.2.0/24,Example scanner range,medium (commented out here).
+# No internet lookups are made.
+indicator,label,severity
+203.0.113.66,Known C2 server (demo),critical
+198.51.100.23,Password spray source (demo),high

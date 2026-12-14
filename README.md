@@ -18,6 +18,8 @@ The first start fills the database with 24 hours of sample logs, including a sim
 ## What you see
 
 - **Overview:** key numbers, a 24-hour timeline, severity and log-source bars, latest alerts, top suspicious IPs, and a MITRE ATT&CK grid (MITRE ATT&CK is a public list of attacker techniques).
+- **Live:** polls the server every 2 seconds and shows new events and alerts as they arrive, with the measured detection latency for each alert and the state of every collector (log folder watcher, Windows Event Log, simulator, threat-intel feed). The hosted demo is read-only with no live sources, so there the feed stays still.
+- **Threat Intel:** look up any IP against the local indicator list, see which logged IPs matched (TI-001 alerts), and open AbuseIPDB, VirusTotal or Shodan for a second opinion. Matched IPs get a **TI** tag on every screen.
 - **Alerts:** click one to open its triage panel: a plain-English summary, the evidence events, and buttons to mark it investigating or closed.
 - **Search:** find events with `ip:`, `user:`, `host:`, `source:`, `type:`, `severity:` or `code:` filters, plus free text (full-text search with SQLite FTS5). Example: `source:windows type:log_cleared`.
 - **Rules:** the 11 detection rules, each with an on/off switch.
@@ -34,9 +36,36 @@ The first start fills the database with 24 hours of sample logs, including a sim
 |---|---|
 | `web` | Nginx or Apache access logs (combined format) |
 | `linux_auth` | Linux `auth.log` lines (SSH logins, sudo, user and group changes) |
-| `windows` | Windows Security events as JSON (one object per line) or single-line Event XML: 4624, 4625, 4688, 4720, 4732, 7045, 1102 |
+| `windows` | Windows events as JSON (one object per line) or single-line Event XML: 4624, 4625, 4688, 4720, 4728, 4732, 4756, 4104, 7045, 1102 |
 
-Reading the real Windows Security log requires running as administrator.
+### Live Windows event logs (optional)
+
+Set `SIEM_WINLOG=1` before starting LogHawk and it reads this PC's own logs every 5 seconds:
+
+- **Security**: 4624, 4625, 4688, 4720, 4728, 4732, 4756, 1102
+- **System**: 7045 (service installed)
+- **PowerShell/Operational**: 4104 (script block logging)
+
+```powershell
+$env:SIEM_WINLOG = "1"; .\start.bat
+```
+
+Reading the Security log requires running as administrator. Without it, LogHawk shows "access denied" for that channel and still reads the other two. Each record is read once, even after a restart.
+
+### Threat intelligence
+
+`threat_intel/indicators.csv` is a list of bad IP addresses or ranges (`indicator,label,severity`). Any stored event from a listed IP raises a **TI-001** alert. Everything runs locally, with no internet lookups and no API key. The file ships with two demo entries (the attacker and the password-spray source from the simulator). Edit it to add your own. LogHawk re-reads the file on each detection pass, so changes apply on the next log that arrives.
+
+### Real-time monitoring demo
+
+With the server running:
+
+```powershell
+cd backend
+python demo_live.py
+```
+
+It writes 8 failed SSH logins into the inbox, one every 1.5 seconds, and times how long each takes to reach the database and the LH-001 brute-force alert. On the test run used to build this, the median was 0.84 seconds. Set `LOGHAWK_URL` if the server is not on `http://127.0.0.1:8000`. The demo file is removed afterwards.
 
 ## Drop log files in the inbox
 
@@ -99,6 +128,10 @@ backend/        FastAPI app, SQLite storage, parsers, simulator, detection engin
 rules/          detection_rules.yaml (the 11 rules, LH-001 to LH-011)
 frontend/       React dashboard (built with Vite)
 sample_logs/    sample log files written by the simulator
+threat_intel/   indicators.csv, the local threat indicator list
+backend/winlog.py       live Windows event log reader (opt-in, SIEM_WINLOG=1)
+backend/threat_intel.py threat indicator matching (TI-001 alerts)
+backend/demo_live.py    real-time monitoring demo
 api/index.py    Vercel entry point (read-only public demo)
 vercel.json     Vercel build and routing settings
 start.bat       Windows launcher
@@ -123,7 +156,10 @@ PLAN.md         the shared design: data fields and API contract
 | POST | `/api/simulator/start` | Start live events |
 | POST | `/api/simulator/stop` | Stop live events |
 | GET | `/api/simulator/status` | Live events on or off, and how many were sent |
-| GET | `/api/status` | Health, counts, and inbox watcher state |
+| GET | `/api/status` | Health, counts, inbox watcher and Windows log reader state (with last poll time) |
+| GET | `/api/threat-intel` | Loaded indicators and the TI-001 alerts they raised |
+| GET | `/api/threat-intel/lookup?ip=` | Check one IP against the indicator list |
+| GET | `/api/live?after_id=&after_alert_id=` | New events and alerts since your last poll, with log-to-alert delay |
 
 The interactive API page is at http://localhost:8000/docs once the server runs.
 
@@ -131,5 +167,6 @@ The interactive API page is at http://localhost:8000/docs once the server runs.
 
 - Data is stored in `backend/siem.db` (SQLite). Delete that file to start over.
 - All times are stored as UTC. Sample data is written in UTC. Real Linux `auth.log` lines carry the machine's local time and have no year or time zone, so the parser reads them as UTC. If the server is not on UTC, those lines show up shifted by the local offset (for example 5.5 hours for India). Check the machine's time zone before trusting times from real Linux logs.
+- The threat indicator list is local. The app never looks up an IP online.
 - Nothing is sent to the internet. The app only listens on 127.0.0.1 (unless you deploy the read-only demo above).
 - IP addresses are classed as internal only when they fall in the private ranges (10/8, 172.16/12, 192.168/16, loopback, link-local). Documentation ranges such as 203.0.113.0/24 count as external.

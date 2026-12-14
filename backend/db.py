@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS events (
     command_line TEXT,
     event_code TEXT,
     extra TEXT NOT NULL DEFAULT '{}',
-    fingerprint TEXT NOT NULL UNIQUE
+    fingerprint TEXT NOT NULL UNIQUE,
+    ingested_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_events_timestamp ON events(timestamp);
 CREATE INDEX IF NOT EXISTS idx_events_source ON events(source_type);
@@ -44,6 +45,12 @@ END;
 CREATE TRIGGER IF NOT EXISTS events_fts_ad AFTER DELETE ON events BEGIN
     INSERT INTO events_fts(events_fts, rowid, message, raw_log)
     VALUES ('delete', old.id, old.message, old.raw_log);
+END;
+-- ingested_at: when LogHawk stored the event (UTC, milliseconds). Set by a trigger so every
+-- writer gets it, including the rule engine's direct inserts.
+CREATE TRIGGER IF NOT EXISTS events_ingested_ai AFTER INSERT ON events
+WHEN new.ingested_at IS NULL BEGIN
+    UPDATE events SET ingested_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = new.id;
 END;
 
 CREATE TABLE IF NOT EXISTS alerts (
@@ -63,10 +70,16 @@ CREATE TABLE IF NOT EXISTS alerts (
     event_count INTEGER NOT NULL DEFAULT 0,
     summary TEXT NOT NULL DEFAULT '',
     event_ids TEXT NOT NULL DEFAULT '[]',
-    dedupe_key TEXT NOT NULL UNIQUE
+    dedupe_key TEXT NOT NULL UNIQUE,
+    created_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_alerts_status ON alerts(status);
 CREATE INDEX IF NOT EXISTS idx_alerts_severity ON alerts(severity);
+-- created_at: when the alert was first raised (UTC, milliseconds). Set by a trigger.
+CREATE TRIGGER IF NOT EXISTS alerts_created_ai AFTER INSERT ON alerts
+WHEN new.created_at IS NULL BEGIN
+    UPDATE alerts SET created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE id = new.id;
+END;
 
 CREATE TABLE IF NOT EXISTS rule_state (
     rule_id TEXT PRIMARY KEY,
@@ -89,8 +102,12 @@ ALERT_COLUMNS = (
     "source_ip", "username", "hostname", "first_seen", "last_seen", "event_count",
     "summary", "event_ids", "dedupe_key",
 )
-# Columns added after the first release. Older databases get them on startup.
-ALERT_MIGRATIONS = {"mitre_name": "TEXT", "description": "TEXT"}
+# Columns added after the first release. Older databases get them on startup (before the
+# schema script runs, so the triggers can rely on them).
+MIGRATIONS = {
+    "events": {"ingested_at": "TEXT"},
+    "alerts": {"mitre_name": "TEXT", "description": "TEXT", "created_at": "TEXT"},
+}
 
 
 def set_db_path(path):
@@ -112,11 +129,15 @@ def init_db():
         try:
             existed = conn.execute(
                 "SELECT 1 FROM sqlite_master WHERE name = 'events_fts'").fetchone() is not None
+            for table, columns in MIGRATIONS.items():
+                if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?",
+                                (table,)).fetchone() is None:
+                    continue  # fresh database: the schema script creates the table
+                have = {r["name"] for r in conn.execute(f"PRAGMA table_info({table})")}
+                for column, kind in columns.items():
+                    if column not in have:
+                        conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
             conn.executescript(SCHEMA)
-            have = {r["name"] for r in conn.execute("PRAGMA table_info(alerts)")}
-            for column, kind in ALERT_MIGRATIONS.items():
-                if column not in have:
-                    conn.execute(f"ALTER TABLE alerts ADD COLUMN {column} {kind}")
             if not existed:
                 # Existing events were stored before the FTS index; index them now.
                 conn.execute("INSERT INTO events_fts(events_fts) VALUES ('rebuild')")

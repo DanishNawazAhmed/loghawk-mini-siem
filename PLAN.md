@@ -81,7 +81,14 @@ The detection package owns alert `status`: it never changes it on update.
 Time parameters use the same ISO format as the events table.
 
 - `POST /api/ingest` body `{"source_type": "web|linux_auth|windows", "lines": ["..."]}` (max 5000 lines) -> `{"accepted", "duplicates", "errors": [{"line", "reason"}], "detection"}`
-- `GET /api/status` -> `{"ok", "events", "alerts", "rules_loaded", "streaming", "live_events_sent", "seeded_at", "ingest_formats", "tailer": {"running", "lines_ingested", "inbox"}}`
+- `GET /api/status` -> `{"ok", "events", "alerts", "rules_loaded", "streaming", "live_events_sent", "seeded_at", "ingest_formats", "read_only", "tailer": {"running", "lines_ingested", "inbox", "last_poll_at"}, "winlog": {"enabled", "supported", "running", "lines_ingested", "last_poll_at", "channels": {name: {"last_record_id", "error"}}}}`. `last_poll_at` is UTC; the dashboard can use it to show the monitor is alive.
+- `GET /api/threat-intel` -> `{"feed", "feed_present", "indicators": [{"indicator", "label", "severity"}], "matched_alerts": [{"id", "source_ip", "severity", "event_count", "last_seen"}]}`
+- `GET /api/threat-intel/lookup?ip=` -> `{"ip", "matched": bool, "matches": [{"indicator", "label", "severity"}], "alert": {"id", "severity", "status"} or null}` (alert = the TI-001 alert for this IP, if one exists). 400 for text that is not an IP address.
+- `GET /api/live?after_id=&after_alert_id=` (poll every 2 s) -> `{"events": [...], "alerts": [...], "last_id", "last_alert_id", "server_time", "events_last_minute"}`.
+  - No cursor: the latest 30 events and latest 5 alerts, oldest first. With a cursor: rows with id greater than the cursor, oldest first, at most 100 per call. Send back `last_id` and `last_alert_id` from the reply. A burst bigger than 100 arrives over several calls and nothing is skipped.
+  - Each alert in `alerts` adds `detect_latency_s`: seconds from the newest evidence event being stored (`events.ingested_at`) to the alert being raised (`alerts.created_at`). Null when either time is missing (rows stored before the columns existed).
+  - `events_last_minute`: events whose `ingested_at` is in the last 60 s.
+  - Timing fields are UTC with milliseconds (`YYYY-MM-DDTHH:MM:SS.mmmZ`). Both are set by database triggers, so the rule engine's own inserts get them too.
 - `GET /api/overview` ->
   - `generated_at`, `last_event_at` (MAX timestamp, UTC)
   - `kpis`: `events_stored` (all rows), `events_24h`, `log_sources` (distinct source_type, all rows), `failed_logins_24h`, `external_ips_24h`, `open_alerts`, `high_open` (status != closed), `critical_open`
@@ -109,6 +116,9 @@ Time parameters use the same ISO format as the events table.
 - `POST /api/ingest`: lines pushed over HTTP.
 - Inbox tailer (backend/tailer.py): reads new lines from `sample_logs/inbox/web/`, `sample_logs/inbox/linux_auth/`, `sample_logs/inbox/windows/`. Only `*.log`, `*.jsonl` and `*.xml` files are read. Offsets are kept in the `meta` table (`tail:<path>`), so a restart does not re-ingest. Only complete lines are read. Turn it off with `SIEM_TAIL=0`.
 - Windows lines can be JSON (one object per line) or a single-line Event XML (`<Event xmlns=...>`). Canonical timestamps are whole seconds, UTC.
+- Live Windows event logs (backend/winlog.py, opt-in with `SIEM_WINLOG=1`): reads with `wevtutil` every 5 s from Security (4624, 4625, 4688, 4720, 4728, 4732, 4756, 1102), System (7045) and Microsoft-Windows-PowerShell/Operational (4104). Each channel keeps a checkpoint in `meta` (`winlog:<channel>` = last EventRecordID), so a record is read once. The first run takes the newest 200 events per channel. Reading Security needs an Administrator session; without it that channel reports "access denied" and the others still work.
+- Threat intelligence (backend/threat_intel.py): matches stored `source_ip` values against `threat_intel/indicators.csv` (IP or CIDR, `indicator,label,severity`). Each match raises a `TI-001` alert, keyed `TI-001|<ip>`. It runs after every detection pass. Fully local: no internet lookups. Re-runs refresh the same alert and never change its status.
+- Real-time demo (backend/demo_live.py, run while the server is up): writes 8 failed SSH logins to the inbox, measures how long each takes to reach the database, and checks for the LH-001 alert. Standard library only.
 - Simulator: `python backend/simulator.py [--force] [--stream]`. The attack chain starts at 01:40 local time on the most recent night within the last 24 hours. Its timestamps are stored as UTC.
 
 ## Timezone note for detection
