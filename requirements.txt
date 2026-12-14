@@ -1,0 +1,4 @@
+# Python packages for the Vercel deployment (api/index.py).
+# For local runs and tests use backend/requirements.txt.
+fastapi>=0.110
+pyyaml>=6.0

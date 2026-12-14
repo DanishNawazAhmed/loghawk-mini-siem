@@ -1,0 +1,25 @@
+# dependencies and builds
+node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# local data
+backend/siem.db*
+*.db
+*.db-shm
+*.db-wal
+sample_logs/inbox/**/*
+!sample_logs/inbox/**/.gitkeep
+
+# tools and OS
+.vercel/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+.env
+.env.*

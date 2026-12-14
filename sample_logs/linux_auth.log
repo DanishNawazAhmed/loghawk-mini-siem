@@ -1,0 +1,166 @@
+Dec 13 14:38:56 web01 sudo:  j.smith : TTY=pts/0 ; PWD=/home/j.smith ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 15:05:26 web01 sshd[1860]: Accepted publickey for r.patel from 192.168.1.40 port 56169 ssh2
+Dec 13 15:07:50 web01 sshd[1142]: Accepted publickey for a.khan from 10.0.0.25 port 40776 ssh2
+Dec 13 15:21:56 web01 sshd[2186]: Accepted publickey for j.smith from 10.0.0.25 port 45189 ssh2
+Dec 13 15:31:44 web01 sshd[5376]: Failed password for k.nguyen from 192.168.1.77 port 51304 ssh2
+Dec 13 16:04:08 web01 sshd[3210]: Accepted publickey for svc_backup from 10.0.0.25 port 57623 ssh2
+Dec 13 16:09:03 web01 sshd[5915]: Accepted publickey for m.lopez from 192.168.1.77 port 59335 ssh2
+Dec 13 16:17:15 web01 sudo:  j.smith : TTY=pts/0 ; PWD=/home/j.smith ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 16:24:09 web01 sshd[6441]: Accepted publickey for m.lopez from 192.168.1.77 port 46146 ssh2
+Dec 13 16:58:11 web01 sshd[5531]: Accepted publickey for svc_backup from 10.0.0.12 port 57904 ssh2
+Dec 13 17:17:35 web01 sshd[4554]: Accepted publickey for j.smith from 192.168.1.77 port 47453 ssh2
+Dec 13 17:23:45 web01 sshd[4738]: Accepted publickey for j.smith from 192.168.1.77 port 42882 ssh2
+Dec 13 17:28:18 web01 sshd[4877]: Accepted publickey for r.patel from 192.168.1.77 port 53494 ssh2
+Dec 13 17:28:27 web01 sudo:  svc_backup : TTY=pts/0 ; PWD=/home/svc_backup ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 17:28:38 web01 sudo:  m.lopez : TTY=pts/0 ; PWD=/home/m.lopez ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 17:32:40 web01 sshd[5735]: Accepted publickey for j.smith from 10.0.0.25 port 47065 ssh2
+Dec 13 17:56:49 web01 sshd[9513]: Accepted publickey for r.patel from 192.168.1.77 port 57836 ssh2
+Dec 13 18:06:31 web01 sshd[1128]: Accepted publickey for j.smith from 10.0.0.12 port 49371 ssh2
+Dec 13 18:21:39 web01 sshd[8499]: Accepted publickey for a.khan from 10.0.0.25 port 55725 ssh2
+Dec 13 18:24:16 web01 sshd[3479]: Accepted publickey for k.nguyen from 10.0.0.25 port 59916 ssh2
+Dec 13 18:27:06 web01 sshd[5168]: Accepted publickey for svc_backup from 10.0.0.25 port 45089 ssh2
+Dec 13 18:34:34 web01 sshd[9177]: Accepted publickey for a.khan from 192.168.1.40 port 58001 ssh2
+Dec 13 18:44:29 web01 sshd[2704]: Accepted publickey for m.lopez from 192.168.1.40 port 42140 ssh2
+Dec 13 18:44:48 web01 sshd[7600]: Accepted publickey for j.smith from 192.168.1.77 port 49664 ssh2
+Dec 13 18:50:32 web01 sudo:  k.nguyen : TTY=pts/0 ; PWD=/home/k.nguyen ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 19:13:00 web01 sshd[9080]: Accepted publickey for j.smith from 192.168.1.40 port 44459 ssh2
+Dec 13 19:41:47 web01 sshd[2330]: Accepted publickey for j.smith from 192.168.1.40 port 54708 ssh2
+Dec 13 20:00:05 web01 sudo:  m.lopez : TTY=pts/0 ; PWD=/home/m.lopez ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 20:10:36 web01 sshd[4485]: Failed password for r.patel from 192.168.1.77 port 50566 ssh2
+Dec 13 20:11:37 web01 sshd[8577]: Accepted publickey for svc_backup from 192.168.1.40 port 54340 ssh2
+Dec 13 20:14:21 web01 sshd[1485]: Accepted publickey for j.smith from 10.0.0.12 port 54416 ssh2
+Dec 13 20:14:28 web01 sshd[7705]: Accepted publickey for j.smith from 10.0.0.12 port 44604 ssh2
+Dec 13 20:19:06 web01 sshd[5592]: Accepted publickey for j.smith from 10.0.0.25 port 43203 ssh2
+Dec 13 20:20:00 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50000 ssh2
+Dec 13 20:20:08 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50001 ssh2
+Dec 13 20:20:16 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50002 ssh2
+Dec 13 20:20:24 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50003 ssh2
+Dec 13 20:20:32 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50004 ssh2
+Dec 13 20:20:40 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50005 ssh2
+Dec 13 20:20:48 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50006 ssh2
+Dec 13 20:20:56 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50007 ssh2
+Dec 13 20:21:04 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50008 ssh2
+Dec 13 20:21:12 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50009 ssh2
+Dec 13 20:21:20 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50010 ssh2
+Dec 13 20:21:28 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50011 ssh2
+Dec 13 20:21:36 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50012 ssh2
+Dec 13 20:21:44 web01 sshd[4411]: Failed password for j.smith from 203.0.113.66 port 50013 ssh2
+Dec 13 20:22:00 web01 sshd[4412]: Accepted password for j.smith from 203.0.113.66 port 50020 ssh2
+Dec 13 20:24:00 web01 sudo:  j.smith : TTY=pts/0 ; PWD=/home/j.smith ; USER=root ; COMMAND=/usr/sbin/useradd -m backup_svc
+Dec 13 20:24:02 web01 useradd[4450]: new user: name=backup_svc, UID=1002, GID=1002, home=/home/backup_svc, shell=/bin/bash
+Dec 13 20:24:30 web01 usermod[4455]: add 'backup_svc' to group 'sudo'
+Dec 13 20:34:19 web01 sudo:  svc_backup : TTY=pts/0 ; PWD=/home/svc_backup ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 20:51:36 web01 sshd[2295]: Accepted publickey for j.smith from 10.0.0.25 port 57642 ssh2
+Dec 13 21:14:03 web01 sshd[8504]: Accepted publickey for k.nguyen from 10.0.0.25 port 41741 ssh2
+Dec 13 21:15:00 web01 sshd[4480]: Failed password for j.smith from 198.51.100.23 port 52000 ssh2
+Dec 13 21:15:15 web01 sshd[4480]: Failed password for a.khan from 198.51.100.23 port 52001 ssh2
+Dec 13 21:15:30 web01 sshd[4480]: Failed password for m.lopez from 198.51.100.23 port 52002 ssh2
+Dec 13 21:15:45 web01 sshd[4480]: Failed password for r.patel from 198.51.100.23 port 52003 ssh2
+Dec 13 21:16:00 web01 sshd[4480]: Failed password for svc_backup from 198.51.100.23 port 52004 ssh2
+Dec 13 21:16:15 web01 sshd[4480]: Failed password for k.nguyen from 198.51.100.23 port 52005 ssh2
+Dec 13 21:16:30 web01 sshd[4480]: Failed password for admin from 198.51.100.23 port 52006 ssh2
+Dec 13 21:16:45 web01 sshd[4480]: Failed password for administrator from 198.51.100.23 port 52007 ssh2
+Dec 13 21:30:53 web01 sshd[8809]: Accepted publickey for r.patel from 192.168.1.77 port 46328 ssh2
+Dec 13 21:38:34 web01 sudo:  svc_backup : TTY=pts/0 ; PWD=/home/svc_backup ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 13 21:53:27 web01 sshd[5507]: Accepted publickey for r.patel from 10.0.0.12 port 40474 ssh2
+Dec 13 22:20:58 web01 sshd[3969]: Accepted publickey for a.khan from 192.168.1.40 port 55082 ssh2
+Dec 13 22:23:16 web01 sshd[8423]: Accepted publickey for k.nguyen from 192.168.1.40 port 53796 ssh2
+Dec 13 22:34:02 web01 sshd[9504]: Accepted publickey for svc_backup from 10.0.0.25 port 43943 ssh2
+Dec 13 22:48:15 web01 sshd[9313]: Accepted publickey for m.lopez from 10.0.0.25 port 52450 ssh2
+Dec 13 23:14:16 web01 sshd[8294]: Accepted publickey for m.lopez from 192.168.1.77 port 41463 ssh2
+Dec 13 23:20:30 web01 sshd[3262]: Accepted publickey for r.patel from 10.0.0.25 port 41827 ssh2
+Dec 13 23:22:05 web01 sshd[4561]: Accepted publickey for k.nguyen from 192.168.1.40 port 52708 ssh2
+Dec 13 23:33:17 web01 sshd[2396]: Accepted publickey for r.patel from 10.0.0.12 port 58014 ssh2
+Dec 13 23:37:38 web01 sshd[9627]: Accepted publickey for j.smith from 10.0.0.12 port 45673 ssh2
+Dec 13 23:46:54 web01 sshd[3199]: Failed password for a.khan from 192.168.1.40 port 57763 ssh2
+Dec 14 00:21:39 web01 sshd[8867]: Accepted publickey for k.nguyen from 192.168.1.40 port 42814 ssh2
+Dec 14 00:46:27 web01 sshd[2178]: Accepted publickey for m.lopez from 192.168.1.40 port 54284 ssh2
+Dec 14 00:58:23 web01 sshd[6251]: Accepted publickey for r.patel from 10.0.0.12 port 57324 ssh2
+Dec 14 01:00:46 web01 sshd[6334]: Accepted publickey for a.khan from 10.0.0.12 port 50916 ssh2
+Dec 14 01:11:28 web01 sudo:  m.lopez : TTY=pts/0 ; PWD=/home/m.lopez ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 01:26:22 web01 sshd[8605]: Accepted publickey for j.smith from 192.168.1.77 port 58767 ssh2
+Dec 14 01:26:59 web01 sshd[1088]: Accepted publickey for a.khan from 10.0.0.25 port 50662 ssh2
+Dec 14 01:39:33 web01 sshd[7151]: Accepted publickey for k.nguyen from 10.0.0.12 port 40796 ssh2
+Dec 14 01:44:25 web01 sudo:  j.smith : TTY=pts/0 ; PWD=/home/j.smith ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 01:50:07 web01 sshd[4864]: Accepted publickey for svc_backup from 10.0.0.12 port 44049 ssh2
+Dec 14 01:54:43 web01 sudo:  m.lopez : TTY=pts/0 ; PWD=/home/m.lopez ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 01:57:21 web01 sshd[4851]: Accepted publickey for j.smith from 192.168.1.77 port 57912 ssh2
+Dec 14 02:01:50 web01 sshd[9614]: Accepted publickey for svc_backup from 10.0.0.12 port 50478 ssh2
+Dec 14 02:01:58 web01 sshd[5194]: Failed password for k.nguyen from 10.0.0.12 port 49724 ssh2
+Dec 14 02:07:08 web01 sshd[6115]: Accepted publickey for svc_backup from 10.0.0.25 port 44790 ssh2
+Dec 14 02:09:13 web01 sshd[8335]: Accepted publickey for a.khan from 192.168.1.40 port 44104 ssh2
+Dec 14 02:13:07 web01 sshd[8669]: Accepted publickey for j.smith from 10.0.0.25 port 57836 ssh2
+Dec 14 02:36:19 web01 sshd[5972]: Accepted publickey for a.khan from 10.0.0.25 port 47413 ssh2
+Dec 14 02:39:52 web01 sshd[3761]: Accepted publickey for k.nguyen from 192.168.1.40 port 48138 ssh2
+Dec 14 02:50:55 web01 sshd[7230]: Accepted publickey for j.smith from 10.0.0.12 port 43963 ssh2
+Dec 14 03:11:08 web01 sshd[3652]: Failed password for r.patel from 192.168.1.40 port 57066 ssh2
+Dec 14 03:26:37 web01 sshd[9601]: Accepted publickey for a.khan from 10.0.0.25 port 56902 ssh2
+Dec 14 03:40:19 web01 sshd[1334]: Accepted publickey for m.lopez from 192.168.1.77 port 52310 ssh2
+Dec 14 03:47:01 web01 sshd[4989]: Accepted publickey for j.smith from 10.0.0.25 port 42911 ssh2
+Dec 14 03:54:48 web01 sudo:  k.nguyen : TTY=pts/0 ; PWD=/home/k.nguyen ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 03:56:49 web01 sshd[1167]: Failed password for m.lopez from 10.0.0.25 port 54240 ssh2
+Dec 14 03:57:11 web01 sshd[3206]: Failed password for k.nguyen from 192.168.1.40 port 47009 ssh2
+Dec 14 04:03:05 web01 sshd[7683]: Accepted publickey for k.nguyen from 10.0.0.12 port 57727 ssh2
+Dec 14 04:30:28 web01 sshd[3174]: Accepted publickey for k.nguyen from 192.168.1.40 port 41680 ssh2
+Dec 14 04:33:39 web01 sshd[7495]: Accepted publickey for a.khan from 10.0.0.12 port 44280 ssh2
+Dec 14 04:53:47 web01 sudo:  m.lopez : TTY=pts/0 ; PWD=/home/m.lopez ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 04:58:08 web01 sshd[3117]: Accepted publickey for m.lopez from 192.168.1.40 port 44753 ssh2
+Dec 14 05:00:18 web01 sshd[9992]: Accepted publickey for svc_backup from 10.0.0.25 port 50556 ssh2
+Dec 14 05:01:06 web01 sshd[8827]: Accepted publickey for j.smith from 10.0.0.25 port 52156 ssh2
+Dec 14 05:15:08 web01 sudo:  k.nguyen : TTY=pts/0 ; PWD=/home/k.nguyen ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 05:19:32 web01 sshd[3578]: Accepted publickey for k.nguyen from 10.0.0.25 port 51096 ssh2
+Dec 14 06:08:39 web01 sshd[7035]: Accepted publickey for r.patel from 10.0.0.25 port 46055 ssh2
+Dec 14 06:10:19 web01 sshd[2509]: Accepted publickey for r.patel from 192.168.1.77 port 58530 ssh2
+Dec 14 06:10:54 web01 sshd[9537]: Accepted publickey for k.nguyen from 10.0.0.12 port 45715 ssh2
+Dec 14 06:54:29 web01 sshd[5693]: Accepted publickey for svc_backup from 192.168.1.40 port 51639 ssh2
+Dec 14 07:28:07 web01 sshd[3286]: Accepted publickey for j.smith from 10.0.0.25 port 40102 ssh2
+Dec 14 07:30:45 web01 sshd[5352]: Accepted publickey for m.lopez from 10.0.0.12 port 51402 ssh2
+Dec 14 07:38:03 web01 sshd[2826]: Accepted publickey for svc_backup from 192.168.1.77 port 49087 ssh2
+Dec 14 07:45:13 web01 sshd[7907]: Failed password for k.nguyen from 10.0.0.12 port 54883 ssh2
+Dec 14 07:53:26 web01 sshd[2719]: Accepted publickey for r.patel from 10.0.0.12 port 44595 ssh2
+Dec 14 08:47:39 web01 sshd[1633]: Accepted publickey for r.patel from 10.0.0.25 port 42402 ssh2
+Dec 14 08:53:36 web01 sshd[6224]: Accepted publickey for m.lopez from 192.168.1.40 port 44750 ssh2
+Dec 14 09:01:03 web01 sshd[8693]: Accepted publickey for j.smith from 10.0.0.25 port 44720 ssh2
+Dec 14 09:04:08 web01 sshd[8062]: Accepted publickey for m.lopez from 10.0.0.12 port 54205 ssh2
+Dec 14 09:15:40 web01 sudo:  a.khan : TTY=pts/0 ; PWD=/home/a.khan ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 09:18:53 web01 sshd[8618]: Accepted publickey for k.nguyen from 10.0.0.12 port 59973 ssh2
+Dec 14 09:19:48 web01 sudo:  r.patel : TTY=pts/0 ; PWD=/home/r.patel ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 09:21:10 web01 sshd[7022]: Accepted publickey for k.nguyen from 10.0.0.25 port 42342 ssh2
+Dec 14 09:31:16 web01 sshd[7981]: Accepted publickey for k.nguyen from 10.0.0.12 port 59472 ssh2
+Dec 14 09:54:40 web01 sudo:  a.khan : TTY=pts/0 ; PWD=/home/a.khan ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 09:59:29 web01 sshd[7870]: Accepted publickey for j.smith from 10.0.0.25 port 41590 ssh2
+Dec 14 09:59:52 web01 sudo:  k.nguyen : TTY=pts/0 ; PWD=/home/k.nguyen ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 10:10:28 web01 sshd[5796]: Accepted publickey for r.patel from 10.0.0.25 port 52651 ssh2
+Dec 14 10:14:13 web01 sshd[7553]: Accepted publickey for svc_backup from 192.168.1.77 port 47475 ssh2
+Dec 14 10:29:47 web01 sshd[1987]: Accepted publickey for r.patel from 10.0.0.25 port 41275 ssh2
+Dec 14 10:36:39 web01 sshd[8901]: Accepted publickey for svc_backup from 192.168.1.77 port 48447 ssh2
+Dec 14 10:39:48 web01 sudo:  r.patel : TTY=pts/0 ; PWD=/home/r.patel ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 10:48:11 web01 sshd[6486]: Accepted publickey for a.khan from 10.0.0.12 port 41699 ssh2
+Dec 14 10:51:30 web01 sshd[3921]: Failed password for a.khan from 10.0.0.25 port 41634 ssh2
+Dec 14 11:05:22 web01 sshd[6348]: Accepted publickey for m.lopez from 10.0.0.12 port 47776 ssh2
+Dec 14 11:11:22 web01 sshd[9705]: Accepted publickey for j.smith from 192.168.1.77 port 49721 ssh2
+Dec 14 11:14:29 web01 sshd[6683]: Accepted publickey for r.patel from 10.0.0.25 port 59477 ssh2
+Dec 14 11:16:25 web01 sshd[2338]: Accepted publickey for a.khan from 10.0.0.12 port 49160 ssh2
+Dec 14 11:23:27 web01 sshd[1039]: Accepted publickey for a.khan from 10.0.0.25 port 47580 ssh2
+Dec 14 11:48:24 web01 sshd[6975]: Accepted publickey for a.khan from 10.0.0.25 port 59201 ssh2
+Dec 14 11:55:31 web01 sshd[8889]: Accepted publickey for a.khan from 10.0.0.25 port 42851 ssh2
+Dec 14 11:56:28 web01 sshd[5062]: Accepted publickey for k.nguyen from 192.168.1.40 port 48353 ssh2
+Dec 14 11:58:17 web01 sudo:  r.patel : TTY=pts/0 ; PWD=/home/r.patel ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 12:03:53 web01 sshd[2630]: Accepted publickey for k.nguyen from 10.0.0.12 port 53363 ssh2
+Dec 14 12:07:03 web01 sshd[6448]: Accepted publickey for svc_backup from 192.168.1.77 port 43708 ssh2
+Dec 14 12:14:16 web01 sshd[5725]: Accepted publickey for k.nguyen from 192.168.1.77 port 53210 ssh2
+Dec 14 12:28:11 web01 sshd[5598]: Accepted publickey for svc_backup from 192.168.1.40 port 53514 ssh2
+Dec 14 12:28:59 web01 sshd[2317]: Accepted publickey for a.khan from 192.168.1.40 port 43097 ssh2
+Dec 14 12:56:59 web01 sudo:  m.lopez : TTY=pts/0 ; PWD=/home/m.lopez ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 13:06:21 web01 sshd[9340]: Accepted publickey for a.khan from 192.168.1.77 port 52406 ssh2
+Dec 14 13:20:53 web01 sshd[4058]: Failed password for svc_backup from 10.0.0.25 port 52752 ssh2
+Dec 14 13:23:18 web01 sudo:  r.patel : TTY=pts/0 ; PWD=/home/r.patel ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 13:29:30 web01 sshd[1920]: Accepted publickey for j.smith from 192.168.1.77 port 50120 ssh2
+Dec 14 13:37:38 web01 sshd[9893]: Accepted publickey for j.smith from 10.0.0.25 port 57468 ssh2
+Dec 14 13:52:58 web01 sshd[1991]: Accepted publickey for k.nguyen from 10.0.0.12 port 53430 ssh2
+Dec 14 13:57:31 web01 sshd[5275]: Accepted publickey for r.patel from 192.168.1.40 port 42625 ssh2
+Dec 14 14:01:36 web01 sshd[9219]: Accepted publickey for j.smith from 10.0.0.25 port 43599 ssh2
+Dec 14 14:03:25 web01 sudo:  svc_backup : TTY=pts/0 ; PWD=/home/svc_backup ; USER=root ; COMMAND=/usr/bin/apt update
+Dec 14 14:03:46 web01 sshd[8788]: Accepted publickey for a.khan from 192.168.1.40 port 58628 ssh2
+Dec 14 14:13:19 web01 sshd[7905]: Accepted publickey for r.patel from 10.0.0.12 port 40532 ssh2
+Dec 14 14:15:37 web01 sshd[8761]: Accepted publickey for j.smith from 192.168.1.77 port 50169 ssh2

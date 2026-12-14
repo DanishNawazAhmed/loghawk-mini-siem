@@ -1,0 +1,281 @@
+# LogHawk detection rules
+# ---------------------------------------------------------------------------
+# Every rule has: id, name, severity (critical|high|medium|low), mitre (one or
+# more ATT&CK techniques), log_source, description, type, and the logic below.
+# Optional `logic:` is the plain-English summary shown in the dashboard's Rules tab.
+#
+# Rule types
+#   signature  - every matching event is evidence. Matches are grouped by
+#                `group_by` into one alert per group.
+#   threshold  - at least `threshold` matching events (or distinct values of
+#                `distinct`) within `window_minutes`, per `group_by` group.
+#   sequence   - a threshold burst of `first` events followed by a `then`
+#                event within `within_minutes`, same `group_by` group.
+#
+# Match conditions (all must be true; `any:` = at least one block is true)
+#   field: {equals | in | not_in | regex | not_regex | exists | lt | gte}
+#          (several operators in one block must all be true; in/not_in ignore case)
+#   Special fields:  hour (local 0-23), url_decoded, command_line_exe, extra.<key>
+#   Fields not stored as columns (http_status, user_agent, url) are read from `extra`.
+#
+# Templates ({field}) in description/summary can use: source_ip, username,
+# hostname, count, distinct_count, distinct_values, first_seen, last_seen,
+# ip_kind (external/internal), plus rule-specific values noted per rule.
+# ---------------------------------------------------------------------------
+
+constants:
+  privileged_groups: &privileged_groups
+    - administrators
+    - domain admins
+    - enterprise admins
+    - schema admins
+    - remote desktop users
+    - backup operators
+    - sudo
+    - wheel
+    - admin
+    - root
+  service_accounts: &service_accounts
+    - system
+    - local service
+    - network service
+    - anonymous logon
+    - "-"
+
+rules:
+  - id: LH-001
+    name: Brute-force login attempt
+    severity: high
+    mitre:
+      - {id: T1110.001, name: "Brute Force: Password Guessing"}
+    log_source: Linux auth, Windows
+    description: Many failed logins for the same account from one IP in a short time.
+    logic: "5+ failed logins (SSH or Windows 4625) for the same user from one IP within 5 min"
+    type: threshold
+    match:
+      event_type: {equals: auth_failure}
+      source_ip: {exists: true}
+    group_by: [source_ip, username, hostname]
+    threshold: 5
+    window_minutes: 5
+    title: "{count} failed logins for '{username}' on {hostname} from {source_ip}"
+    summary: >-
+      {source_ip} ({ip_kind}) tried {count} wrong passwords for '{username}' on {hostname}
+      between {first_seen} and {last_seen}. Check whether any login from this IP succeeded,
+      and block the IP at the firewall if it is not a known system.
+
+  - id: LH-002
+    name: Password spraying
+    severity: high
+    mitre:
+      - {id: T1110.003, name: "Brute Force: Password Spraying"}
+    log_source: Linux auth, Windows
+    description: One IP tries a few passwords against many different accounts.
+    logic: "One IP fails logins on 5+ different usernames within 10 min"
+    type: threshold
+    match:
+      event_type: {in: [auth_failure, invalid_user]}
+      source_ip: {exists: true}
+    group_by: [source_ip]
+    distinct: username
+    threshold: 5
+    window_minutes: 10
+    title: "{source_ip} tried {distinct_count} different accounts"
+    summary: >-
+      {source_ip} ({ip_kind}) tried logging in to {distinct_count} different accounts
+      ({distinct_values}) within a few minutes - a password spray. Block the IP, and check
+      whether any of these accounts logged in successfully afterwards.
+
+  - id: LH-003
+    name: Successful login after brute force
+    severity: critical
+    mitre:
+      - {id: T1078, name: "Valid Accounts"}
+    log_source: Linux auth, Windows
+    description: An IP that failed many logins then logged in successfully - the password was probably guessed.
+    logic: "5+ failed logins from one IP to one host within 30 min, then a successful login within 30 min"
+    type: sequence
+    group_by: [source_ip, hostname]
+    first:
+      match:
+        event_type: {equals: auth_failure}
+        source_ip: {exists: true}
+      threshold: 5
+      window_minutes: 30
+    then:
+      match:
+        event_type: {equals: auth_success}
+    within_minutes: 30
+    title: "{username} logged in to {hostname} after {failure_count} failures"
+    summary: >-
+      {username} logged in to {hostname} from {ip_kind} IP {source_ip} after
+      {failure_count} failed attempts. Treat the account as compromised: reset the
+      password, end its sessions and review everything it did after {last_seen}.
+
+  - id: LH-004
+    name: Login outside working hours
+    severity: low
+    mitre:
+      - {id: T1078, name: "Valid Accounts"}
+    log_source: Linux auth, Windows
+    description: A login from outside the company network by a normal user account between midnight and 6 AM.
+    logic: "Successful login from an external IP between 00:00 and 05:59 local time (service and machine accounts ignored)"
+    type: signature
+    match:
+      event_type: {equals: auth_success}
+      is_external_ip: {equals: 1}
+      hour: {lt: 6}
+      source_ip: {exists: true, not_regex: '^(127\.|::1$)'}
+      username: {not_regex: '(\$$|^dwm-|^umfd-)', not_in: *service_accounts}
+    group_by: [username, hostname, source_ip]
+    title: "{username} logged in to {hostname} at {first_seen}"
+    summary: >-
+      {username} logged in to {hostname} from {ip_kind} IP {source_ip} at {first_seen},
+      outside normal working hours. Confirm with the user that this was them; if not,
+      disable the account and investigate.
+
+  - id: LH-005
+    name: New user account created
+    severity: medium
+    mitre:
+      - {id: T1136, name: "Create Account"}
+    log_source: Linux auth, Windows
+    description: A new local or domain account was created. Attackers create accounts to keep access.
+    logic: "Any account creation: Windows 4720 or Linux useradd"
+    type: signature
+    match:
+      event_type: {equals: user_created}
+    group_by: [username, hostname]
+    title: "New account '{username}' on {hostname}"
+    summary: >-
+      A new account '{username}' was created on {hostname} by '{actor}' at {first_seen}.
+      Check that this was an approved change; if nobody requested it, disable the account
+      and investigate '{actor}'.
+
+  - id: LH-006
+    name: User added to privileged group
+    severity: high
+    mitre:
+      - {id: T1098, name: "Account Manipulation"}
+    log_source: Linux auth, Windows
+    description: An account was added to an admin group such as Administrators or sudo.
+    logic: "Member added to a privileged group (Administrators, Domain Admins, sudo, wheel...): Windows 4732 or Linux usermod -aG"
+    type: signature
+    match:
+      event_type: {equals: group_member_added}
+      extra.group: {in: *privileged_groups}
+    group_by: [username, hostname, extra.group]
+    title: "'{username}' added to {group} on {hostname}"
+    summary: >-
+      '{username}' was given admin rights on {hostname} (added to '{group}' by '{actor}').
+      Remove the membership unless it was an approved change, and review what '{username}'
+      has done since {first_seen}.
+
+  - id: LH-007
+    name: Suspicious service installed
+    severity: high
+    mitre:
+      - {id: T1543.003, name: "Create or Modify System Process: Windows Service"}
+    log_source: Windows
+    description: A Windows service was installed from a user-writable folder or runs a script interpreter.
+    logic: "Windows 7045 service whose binary is in a user-writable folder (Users, Temp, ProgramData...) or runs cmd/powershell/rundll32/mshta"
+    type: signature
+    match:
+      event_type: {equals: service_installed}
+      any:
+        - command_line_exe: {regex: '(?i)(\\users\\|\\temp\\|\\appdata\\|\\programdata\\|\\public\\|\\windows\\tasks\\)'}
+        - command_line: {regex: '(?i)(powershell|pwsh|cmd(\.exe)?\s+/c|mshta|rundll32|regsvr32|wscript|cscript|certutil)'}
+      # Known-good vendor installers seen on real PCs (tune for your environment)
+      command_line: {not_regex: '(?i)\\programdata\\mcinsttemp\d+\\mcinst\.exe'}
+    group_by: [hostname, extra.service_name]
+    title: "Service '{service_name}' installed on {hostname}"
+    summary: >-
+      A service named '{service_name}' was installed on {hostname} running
+      {command_line}. Real Windows services do not run from user folders. Isolate the host,
+      collect the file for analysis, and remove the service.
+
+  - id: LH-008
+    name: Security log cleared
+    severity: critical
+    mitre:
+      - {id: T1070.001, name: "Indicator Removal: Clear Windows Event Logs"}
+    log_source: Windows
+    description: Someone wiped the Windows Security log - attackers do this to hide their tracks.
+    logic: "Windows 1102: the Security audit log was cleared"
+    type: signature
+    match:
+      event_type: {equals: log_cleared}
+    group_by: [hostname, username]
+    title: "Security log cleared on {hostname} by {username}"
+    summary: >-
+      The Security event log on {hostname} was cleared by '{username}' at {first_seen}.
+      This is almost never legitimate. Treat {hostname} as compromised: isolate it and
+      pull logs from other sources (EDR, firewall, domain controller) for that time.
+
+  - id: LH-009
+    name: Suspicious PowerShell execution
+    severity: high
+    mitre:
+      - {id: T1059.001, name: "Command and Scripting Interpreter: PowerShell"}
+    log_source: Windows
+    description: PowerShell ran with an encoded or hidden command, or downloaded and executed code.
+    logic: "Windows 4688/4104 PowerShell with -EncodedCommand, hidden window, -ExecutionPolicy Bypass, or download-and-run (IEX, DownloadString); encoded commands are decoded"
+    type: signature
+    match:
+      any:
+        - event_type: {equals: process_created}
+          command_line: {regex: '(?i)(powershell|pwsh).*(\s-e[a-z]*\s+[A-Za-z0-9+/=]{16,}|-w(indowstyle)?\s+h(idden)?\b|downloadstring|downloadfile|net\.webclient|invoke-expression|\biex\b|frombase64string|-exec(utionpolicy)?\s+bypass)'}
+        - event_type: {equals: powershell_script}
+          command_line: {regex: '(?i)(net\.webclient|downloadstring|downloadfile|invoke-mimikatz|sekurlsa|invoke-webrequest.+\|\s*iex|amsiutils|virtualalloc|frombase64string)'}
+    group_by: [hostname, username]
+    decode_powershell: true
+    title: "Suspicious PowerShell on {hostname}"
+    summary: >-
+      PowerShell on {hostname} (user '{username}') ran a hidden or encoded command{decoded_hint}.
+      This is a common way to download malware. Isolate the host, check the URL it
+      contacted, and look for new files or services created right after {first_seen}.
+
+  - id: LH-010
+    name: Web vulnerability / wordlist scanning
+    severity: high
+    mitre:
+      - {id: T1595.002, name: "Active Scanning: Vulnerability Scanning"}
+      - {id: T1595.003, name: "Active Scanning: Wordlist Scanning"}
+    log_source: Web server
+    description: An IP ran a known scanner, or requested many pages that do not exist (wordlist scanning).
+    logic: "20+ requests from one IP within 5 min that use a scanner user agent (sqlmap, nikto, gobuster...) or get 404 Not Found"
+    type: threshold
+    match:
+      event_type: {equals: http_request}
+      any:
+        - user_agent: {regex: '(?i)(sqlmap|nikto|nmap|gobuster|dirbuster|dirb|wpscan|masscan|zgrab|nuclei|ffuf|hydra|acunetix|nessus|openvas|wfuzz|feroxbuster)'}
+        - http_status: {equals: 404}
+    group_by: [source_ip, hostname]
+    threshold: 20
+    window_minutes: 5
+    title: "{source_ip} scanned {hostname} ({count} requests)"
+    summary: >-
+      {source_ip} ({ip_kind}) sent {count} scanning requests to {hostname} between
+      {first_seen} and {last_seen} (tools seen: {scanner_tools}). Block the IP at the
+      firewall or WAF, and check whether it later sent exploit attempts or logged in.
+
+  - id: LH-011
+    name: Exploit public-facing application
+    severity: high
+    mitre:
+      - {id: T1190, name: "Exploit Public-Facing Application"}
+    log_source: Web server
+    description: Web requests containing SQL injection, path traversal or command injection payloads.
+    logic: "Any request whose decoded URL holds SQL injection (UNION SELECT, ' OR 1=1), path traversal (../, /etc/passwd) command injection (;cat, |id) or script-tag payloads"
+    type: signature
+    match:
+      event_type: {equals: http_request}
+      url_decoded:
+        regex: >-
+          (?i)(union(\s|\+|/\*.*?\*/)+(all\s+)?select|'\s*(or|and)\s*'?\d*'?\s*=\s*'?\d|\bor\s+1\s*=\s*1|sleep\(\d+\)|benchmark\(|information_schema|xp_cmdshell|(\.\./|\.\.\\){2,}|/etc/(passwd|shadow)|boot\.ini|win\.ini|[;|`]\s*(cat|id|whoami|uname|wget|curl|nc|bash|sh)\b|\$\((id|whoami|cat)|cmd=|exec=|<script)
+    group_by: [source_ip, hostname]
+    title: "{source_ip} sent {count} exploit attempts to {hostname}"
+    summary: >-
+      {source_ip} ({ip_kind}) sent {count} attack requests to {hostname} ({attack_types}).
+      {status_hint} Block the IP, check the application and database logs for the
+      same time, and make sure the web app is patched.
