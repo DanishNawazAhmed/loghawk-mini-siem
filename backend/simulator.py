@@ -8,6 +8,7 @@ Run directly to write sample logs and seed the database:
 import argparse
 import base64
 import json
+import os
 import random
 import sys
 import threading
@@ -20,7 +21,7 @@ import db
 from ingest import ingest_lines, run_detection_safely
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SAMPLE_DIR = BASE_DIR / "sample_logs"
+SAMPLE_DIR = Path(os.environ.get("SIEM_SAMPLE_DIR", BASE_DIR / "sample_logs"))
 MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 ATTACKER = "203.0.113.66"       # external, documentation range, used as the attacker per spec
