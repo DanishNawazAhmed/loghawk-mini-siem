@@ -2,6 +2,8 @@
 
 LogHawk reads logs from web servers, Linux logins and Windows security events, looks for attack patterns, and shows the results in a dark dashboard. A SIEM (Security Information and Event Management tool) is the tool security teams use to spot attacks in their logs.
 
+**Live demo (read-only):** https://loghawk-mini-siem.vercel.app
+
 ## Run it
 
 1. Install **Python 3.11 or newer** (from python.org). On Windows, tick "Add python.exe to PATH" during setup.
