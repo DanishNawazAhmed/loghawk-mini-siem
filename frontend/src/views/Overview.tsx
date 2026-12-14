@@ -131,7 +131,7 @@ export default function OverviewView({
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={timeline} margin={{ top: 4, right: 8, left: -14, bottom: 0 }} barCategoryGap="18%">
                   <CartesianGrid vertical={false} strokeDasharray="3 3" />
-                  <XAxis dataKey="hour" tick={{ fill: '#64748b', fontSize: 11 }} tickLine={false} axisLine={{ stroke: '#1f2937' }} interval={1} />
+                  <XAxis dataKey="hour" tick={{ fill: '#64748b', fontSize: 11 }} tickLine={false} axisLine={{ stroke: '#1f2937' }} interval="preserveStartEnd" minTickGap={18} />
                   <YAxis tick={{ fill: '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} allowDecimals={false} />
                   <Tooltip content={<TimelineTip />} />
                   <Bar dataKey="bad" stackId="a" fill="#f43f5e" name="Failed logins + HTTP errors" />
@@ -205,6 +205,7 @@ export default function OverviewView({
           {topIps.length === 0 ? (
             <Empty>No suspicious IPs.</Empty>
           ) : (
+            <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="border-b border-line">
                 <tr>
@@ -228,6 +229,7 @@ export default function OverviewView({
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </Card>
       </div>
@@ -240,7 +242,7 @@ export default function OverviewView({
             {mitre.map((t) => (
               <div
                 key={t.id}
-                className="flex items-center justify-between gap-3 rounded-md border border-line bg-bg/60 py-2.5 pl-3 pr-3.5"
+                className="flex min-w-0 items-center justify-between gap-3 rounded-md border border-line bg-bg/60 py-2.5 pl-3 pr-3.5"
                 style={{ borderLeft: `4px solid ${SEV_COLOR[t.worst ?? 'info']}` }}
               >
                 <div className="min-w-0">

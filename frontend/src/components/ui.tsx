@@ -18,7 +18,7 @@ export function Card({
   return (
     <section className={`bg-card border border-line rounded-lg min-w-0 ${className}`}>
       {title && (
-        <header className="flex items-center justify-between gap-3 px-4 py-3 border-b border-line">
+        <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 border-b border-line">
           <h2 className="label">{title}</h2>
           {right}
         </header>

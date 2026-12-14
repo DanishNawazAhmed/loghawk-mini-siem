@@ -110,7 +110,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-bg">
       <nav className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-[1500px] items-center gap-6 px-5">
+        <div className="mx-auto flex max-w-[1500px] flex-wrap items-center gap-x-6 px-4 pt-2 md:h-14 md:flex-nowrap md:px-5 md:pt-0">
           <div className="flex items-center gap-2.5">
             <ShieldAlert className="text-accent" size={22} />
             <span className="text-[17px] font-bold tracking-tight text-white">LogHawk</span>
@@ -119,16 +119,16 @@ export default function App() {
             </span>
           </div>
 
-          <div className="flex h-full items-stretch gap-1">
+          <div className="order-last -mx-1 flex h-11 w-full items-stretch gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-1 md:order-none md:mx-0 md:h-full md:w-auto md:overflow-visible">
             {tabs.map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 onClick={() => setTab(id)}
-                className={`relative flex items-center gap-2 px-3 text-sm font-medium transition-colors ${
+                className={`relative flex shrink-0 items-center gap-1.5 px-2.5 text-sm sm:gap-2 sm:px-3 font-medium transition-colors ${
                   tab === id ? 'text-white' : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Icon size={15} />
+                <Icon size={15} className="hidden sm:block" />
                 {label}
                 {id === 'alerts' && openCount > 0 && (
                   <span className="rounded-full bg-crit px-1.5 py-px font-mono text-[10.5px] font-bold text-white">
@@ -140,7 +140,7 @@ export default function App() {
             ))}
           </div>
 
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-3 md:gap-4">
             {readOnly ? (
               <span
                 title={READ_ONLY_HINT}
@@ -161,7 +161,8 @@ export default function App() {
               }`}
             >
               {streaming ? <Square size={12} /> : <Play size={12} />}
-              {streaming ? 'Stop live stream' : 'Stream live events'}
+              {streaming ? 'Stop' : 'Stream'}
+              <span className="-ml-0.5 hidden sm:inline">{streaming ? 'live stream' : 'live events'}</span>
             </button>
             )}
             <div className="flex items-center gap-2 text-xs text-slate-400">
@@ -172,7 +173,7 @@ export default function App() {
                     <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-low" />
                   </span>
                   <span>
-                    Live · newest event <span className="font-mono text-slate-200">{fmtShort(newest)}</span>
+                    Live<span className="hidden sm:inline"> · newest event <span className="font-mono text-slate-200">{fmtShort(newest)}</span></span>
                   </span>
                 </>
               ) : (
@@ -188,7 +189,7 @@ export default function App() {
         </div>
       </nav>
 
-      <main className="mx-auto max-w-[1500px] px-5 py-5">
+      <main className="mx-auto max-w-[1500px] px-3 py-4 sm:px-5 sm:py-5">
         {tab === 'overview' && <OverviewView {...shared} goAlerts={() => setTab('alerts')} />}
         {tab === 'alerts' && <AlertsView {...shared} />}
         {tab === 'search' && <SearchView />}
